@@ -6,7 +6,7 @@ import { callToString, isStructurallyValidCall, RANKS_DESC } from "./game/calls"
 import { generateAllCallsSorted } from "./game/allCalls";  
 import { chooseBotAction } from "./bot/simpleBot";  
 import { chooseHardBotAction } from "./bot/hardBot";
-import { OnlineClient, OnlineHost, type ClientMessage, type OnlineAction, type ServerMessage } from "./online";
+import { OnlineClient, OnlineError, OnlineHost, hasRelayServer, loadIceServers, type ClientMessage, type OnlineAction, type ServerMessage } from "./online";
 import { TableView } from "./view/table";  
 import { sounds } from "./audio";
   
@@ -272,8 +272,8 @@ async function hostOnlineRoom(): Promise<void> {
     localPlayerIndex = 0;
     startOnlineBtn.classList.remove("hidden");
     updateHostLobby();
-  } catch {
-    onlineStatusEl.textContent = "That room code is unavailable. Try another.";
+  } catch (error) {
+    onlineStatusEl.textContent = error instanceof OnlineError ? error.message : "Could not create that room. Try another code.";
     onlineHost.close();
     onlineHost = null;
     setOnlineSetupEnabled(true);
@@ -294,8 +294,12 @@ async function joinOnlineRoom(): Promise<void> {
     await onlineClient.connect(code, onlineName());
     onlineGame = true;
     onlineStatusEl.textContent = "Connected. Waiting for the host to start…";
-  } catch {
-    onlineStatusEl.textContent = "Could not join that room.";
+  } catch (error) {
+    onlineStatusEl.textContent = error instanceof OnlineError ? error.message : "Could not join that room.";
+    if (error instanceof OnlineError && (error.kind === "timeout" || error.kind === "network")
+      && !hasRelayServer(await loadIceServers())) {
+      onlineStatusEl.textContent += " (No TURN relay is configured for this site.)";
+    }
     onlineClient.close();
     onlineClient = null;
     setOnlineSetupEnabled(true);

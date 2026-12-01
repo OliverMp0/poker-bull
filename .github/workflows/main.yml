@@ -29,6 +29,9 @@ jobs:
 
       - run: npm install
       - run: npm run build
+        env:
+          VITE_ICE_SERVERS_URL: ${{ secrets.VITE_ICE_SERVERS_URL }}
+          VITE_ICE_SERVERS: ${{ secrets.VITE_ICE_SERVERS }}
 
       - uses: actions/upload-pages-artifact@v3
         with:
