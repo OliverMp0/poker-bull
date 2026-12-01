@@ -28,6 +28,9 @@ const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
 
 let iceServersPromise: Promise<RTCIceServer[]> | null = null;
 
+// Metered TURN credentials endpoint; its API key is meant to be public in browser code.
+const DEFAULT_ICE_SERVERS_URL = "https://olivermp0.metered.live/api/v1/turn/credentials?apiKey=afd145df37a28970c323da0b3ed3ecff3b2b";
+
 function parseIceServers(value: unknown): RTCIceServer[] | null {
   const list = Array.isArray(value) ? value : (value as { iceServers?: unknown })?.iceServers;
   return Array.isArray(list) && list.length ? list as RTCIceServer[] : null;
@@ -42,9 +45,10 @@ export function loadIceServers(): Promise<RTCIceServer[]> {
   iceServersPromise ??= (async () => {
     const env = import.meta.env;
     const extra: RTCIceServer[] = [];
-    if (env.VITE_ICE_SERVERS_URL) {
+    const iceServersUrl = env.VITE_ICE_SERVERS_URL || DEFAULT_ICE_SERVERS_URL;
+    if (iceServersUrl) {
       try {
-        const response = await fetch(env.VITE_ICE_SERVERS_URL);
+        const response = await fetch(iceServersUrl);
         if (response.ok) extra.push(...(parseIceServers(await response.json()) ?? []));
       } catch (error) {
         console.warn("Could not load ICE servers", error);
